@@ -1,0 +1,64 @@
+# Geo 数据使用核心的数据目录。首次运行需要能取得 Geosite 和 GeoIP 数据。
+mixed-port: 7890
+allow-lan: false
+mode: rule
+profile:
+  store-selected: true
+geo-auto-update: true
+geo-update-interval: 24
+
+dns:
+  enable: true
+  enhanced-mode: fake-ip
+  fake-ip-filter: ["+.lan", "+.local", "geosite:private"]
+  default-nameserver: [223.5.5.5]
+  proxy-server-nameserver: [223.5.5.5]
+  direct-nameserver: [https://dns.alidns.com/dns-query]
+  nameserver: [https://1.1.1.1/dns-query]
+
+proxy-providers:
+  subscription:
+    type: http
+    url: "https://subscription.example.invalid/nodes"
+    path: ./providers/subscription.yaml
+    interval: 86400
+    health-check:
+      enable: true
+      url: https://www.gstatic.com/generate_204
+      interval: 600
+
+region: &region
+  type: url-test
+  use: [subscription]
+  url: https://www.gstatic.com/generate_204
+  interval: 300
+  tolerance: 50
+  empty-fallback: REJECT
+
+proxy-groups:
+  - {name: 香港, <<: *region, filter: "(?i)香港|🇭🇰|Hong Kong|HK"}
+  - {name: 台湾, <<: *region, filter: "(?i)台湾|台灣|🇹🇼|Taiwan|TW"}
+  - {name: 日本, <<: *region, filter: "(?i)日本|🇯🇵|Japan|JP"}
+  - {name: 新加坡, <<: *region, filter: "(?i)新加坡|🇸🇬|Singapore|SG"}
+  - {name: 美国, <<: *region, filter: "(?i)美国|美國|🇺🇸|United States|US"}
+  - {name: 自动, <<: *region}
+  - name: 节点选择
+    type: select
+    proxies: [自动, 香港, 台湾, 日本, 新加坡, 美国, DIRECT]
+    use: [subscription]
+  - {name: 流媒体, type: select, proxies: [节点选择, 香港, 日本, 美国]}
+  - {name: AI, type: select, proxies: [节点选择, 美国, 日本]}
+  - {name: 游戏, type: select, proxies: [DIRECT, 节点选择]}
+  - {name: 其他, type: select, proxies: [节点选择, DIRECT]}
+
+rules:
+  - GEOSITE,private,DIRECT
+  - GEOSITE,category-ads-all,REJECT
+  - GEOSITE,category-ai-!cn,AI
+  - GEOSITE,youtube,流媒体
+  - GEOSITE,netflix,流媒体
+  - GEOSITE,category-games,游戏
+  - GEOSITE,cn,DIRECT
+  - GEOIP,private,DIRECT,no-resolve
+  - GEOIP,CN,DIRECT,no-resolve
+  - MATCH,其他

@@ -1,104 +1,63 @@
 # Mihomo Skill
 
-> Mihomo（虚空终端 / Clash Meta）Claude Code 技能 — 代理配置完整指南
+面向 Mihomo（原 Clash.Meta）的中文配置与排障技能，可用于 Claude Code 和支持 Agent Skills 的工具。仓库提供五份独立 YAML，涵盖本机 HTTP/SOCKS、桌面 TUN、局域网共享、地区与服务分流，以及纯 MRS 规则集。[技能入口](skills/mihomo/SKILL.md)
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![GitHub Repo](https://img.shields.io/badge/GitHub-mihomo--skill-blue)](https://github.com/TYBLHQY/mihomo-skill)
-[![Claude Code](https://img.shields.io/badge/Claude%20Code-Skill-purple)](https://claude.ai/code)
+配置与命令按 **MetaCubeX/mihomo v1.19.34** 核对（2026-11-26）。旧配置迁移、v1.19.31 至 v1.19.34 的相关变化，以及 Smart 分支的适用范围见[版本与迁移](skills/mihomo/references/compatibility.md)。[上游发布记录](https://github.com/MetaCubeX/mihomo/releases/tag/v1.19.34)
 
-**Mihomo**（[Clash Meta](https://github.com/MetaCubeX/mihomo) 的二次开发分支）是一个基于规则的高性能跨平台代理客户端核心。本仓库提供了可通过 GitHub 仓库安装和更新的 Mihomo 技能，包含完整的配置指南和使用参考。
+## 安装与使用
 
-## ✨ 特点
+在 Claude Code 会话中添加本仓库的 marketplace 并安装插件：
 
-- **完整覆盖**：从基础配置到高级特性，覆盖 Mihomo 所有核心功能
-- **场景模板**：内置 4 种常见使用场景的生产级配置
-- **DNS 架构**：详解三层级 DNS 架构方案
-- **故障排查**：10 类常见问题及解决方法
-- **Claude Code 集成**：可在 Claude Code 中直接使用 `/mihomo` 快速调取
-
-## 📦 安装与更新
-
-### Claude Code 插件
-
-从 Claude Code 会话中添加本仓库：
-
-```
+```text
 /plugin marketplace add TYBLHQY/mihomo-skill
-/plugin install mihomo-skill
+/plugin install mihomo-skill@tyblhqy-mihomo
 ```
 
-安装后，Claude Code 会从仓库中的 `skills/mihomo/` 加载技能。要获取仓库中的最新版本，重新执行安装/更新命令，或在插件管理界面更新该插件。
+Claude Code 2.1.275 起也支持一步安装：
 
-### Skills CLI
-
-也可以使用兼容多种 AI 编程工具的 Skills CLI：
-
-```
-# 添加到当前项目
-npx skills add TYBLHQY/mihomo-skill
-
-# 全局安装
-npx skills add TYBLHQY/mihomo-skill -g
+```text
+/plugin install mihomo-skill --marketplace TYBLHQY/mihomo-skill
 ```
 
-再次运行同一命令即可从 GitHub 获取更新。
+从插件调用技能：
 
-### 手动安装
-
-技能入口位于 [`skills/mihomo/SKILL.md`](./skills/mihomo/SKILL.md)。如果使用不支持插件或 Skills CLI 的工具，将该目录复制到工具的 skills 目录即可：
-
-```
-cp -R skills/mihomo <your-tool-skills-directory>/mihomo
+```text
+/mihomo-skill:mihomo 帮我检查为什么局域网域名没有走直连
 ```
 
-## 📖 文档
+更新已安装的插件可在终端执行：
 
-| 文件 | 说明 |
-|------|------|
-| [`skills/mihomo/SKILL.md`](./skills/mihomo/SKILL.md) | Mihomo 配置完整指南（主文档） |
-| [`evals/evals.json`](./evals/evals.json) | 技能评估与测试数据 |
-
-### SKILL.md 涵盖内容
-
-- **核心概念** — Proxies / Proxy Groups / Rules / DNS / TUN
-- **全局配置** — 端口、网络、日志、Geo 数据库、Hosts
-- **代理节点** — Shadowsocks / VMess / VLESS / Trojan / Hysteria / TUIC / WireGuard 等 20+ 协议
-- **代理集合 (Proxy Providers)** — 订阅管理、过滤器、锚点复用
-- **代理组 (Proxy Groups)** — select / url-test / fallback / load-balance / relay / smart
-- **规则系统** — 20+ 规则类型、规则集合 (Rule Providers)、MRS 二进制格式
-- **DNS 配置** — 三层级架构（nameserver / proxy-server-nameserver / direct-nameserver）
-- **TUN 模式** — 虚拟网卡全局代理、system/gvisor/mixed 栈对比
-- **域名嗅探 (Sniffer)** — 协议识别、强制嗅探
-- **入站监听** — 多端口分流、加密入站（服务器模式）
-- **Smart 内核** — LightGBM 机器学习预测节点延迟
-- **常见模板** — 基础客户端 / HTTP 代理 / 局域网共享 / 精细化分流
-- **故障排查** — 10 类常见问题及解决方案
-
-## 🚀 在 Claude Code 中使用
-
-安装插件后，在 Claude Code 会话中直接输入：
-
-```
-/mihomo <你的问题>
+```bash
+claude plugin marketplace update tyblhqy-mihomo
+claude plugin update mihomo-skill@tyblhqy-mihomo
 ```
 
-例如：
-- `/mihomo 帮我写一个 TUN 模式的配置`
-- `/mihomo 三层级 DNS 怎么配置`
-- `/mihomo 规则不生效是什么原因`
+也可通过 Skills CLI 安装到项目。全局安装在 add 命令后加 `-g`。手动安装请复制整个 `skills/mihomo/` 目录，以包含参考文档和模板。
 
-## 🔗 参考链接
+```bash
+npx skills add TYBLHQY/mihomo-skill --skill mihomo
+npx skills update mihomo
+```
 
-| 资源 | 地址 |
-|------|------|
-| 官方文档 | [wiki.metacubex.one](https://wiki.metacubex.one) |
-| Mihomo 源码 | [github.com/MetaCubeX/mihomo](https://github.com/MetaCubeX/mihomo) |
-| Smart 内核 (魔改版) | [github.com/vernesong/mihomo](https://github.com/vernesong/mihomo) |
-| 规则集数据 | [github.com/MetaCubeX/meta-rules-dat](https://github.com/MetaCubeX/meta-rules-dat) |
-| Web 面板 (metacubexd) | [github.com/MetaCubeX/metacubexd](https://github.com/MetaCubeX/metacubexd) |
-| Qure 图标集 | [github.com/Koolson/Qure](https://github.com/Koolson/Qure) |
-| 秋风广告拦截 | [awavenue.top](https://awavenue.top) |
+## 配置与排障
 
-## 📄 许可
+| 从这里开始 | 主要内容 |
+| --- | --- |
+| [五个场景模板](skills/mihomo/assets/) | 每份均可单独用作 `config.yaml`；使用前替换示例订阅及本机参数 |
+| [出站与分流](skills/mihomo/references/routing.md) | 订阅、代理组、链式代理、WireGuard、路由规则与规则集格式 |
+| [DNS 与 TUN](skills/mihomo/references/dns-tun.md) | 节点域名引导解析、fake-ip 例外、系统 DNS、路由和嗅探 |
+| [运行与排障](skills/mihomo/references/operations.md) | 核心启动、入站和控制器、按现象诊断、age 与 Geo 更新 |
 
-[MIT](./LICENSE)
+## 复现检查
+
+需要目标版本的 `mihomo`、Python 3 和 PyYAML。在仓库根目录运行：
+
+```bash
+python3 evals/check_templates.py --check-mrs
+```
+
+脚本在临时数据目录对每个模板运行 `mihomo -t`。地区模板需要 Geo 数据，可从核心的默认来源下载，也可加 `--geo-dir /path/to/data` 复用已有的 `GeoSite.dat` 和 `geoip.metadb`。加 `--check-mrs` 会额外下载每个不同的远程 MRS，用模板声明的类型解码并检查内容非空。省略该参数只做配置和类型检查。测试不会启用 TUN 或连接示例订阅。
+
+[技能评估用例](evals/evals.json)包含场景、输入和可核对的预期结果，可用于单独评估模型作答。配置加载、规则数据读取、实际网站访问应分别验证。
+
+[MIT 许可证](LICENSE)

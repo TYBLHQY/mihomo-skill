@@ -1,0 +1,12 @@
+{
+  "name": "tyblhqy-mihomo",
+  "description": "Mihomo 核心的中文配置模板、迁移指南与排障技能。",
+  "owner": { "name": "TYBLHQY" },
+  "plugins": [
+    {
+      "name": "mihomo-skill",
+      "source": "./",
+      "description": "Mihomo 配置、迁移与故障排查"
+    }
+  ]
+}

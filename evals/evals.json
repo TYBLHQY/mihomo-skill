@@ -5,21 +5,56 @@
       "id": 0,
       "name": "basic-config-generation",
       "prompt": "我刚买了一个机场订阅，链接是 https://example.com/sub?token=abc123 。我用的是 Linux 桌面，想要配置 Mihomo 实现全局代理（TUN 模式）。帮我生成一份完整的 config.yaml，要求：1) 使用 fake-ip 模式 2) 包含订阅节点 3) 有手动选择和自动选择两种代理组 4) 使用规则集分流 5) 开启 TUN。我的 nameserver 想用国内的公共 DNS（阿里和腾讯的 DoH），fallback 用 Cloudflare 和 Google 的 DoT。",
-      "expected_output": "一份完整的 Mihomo config.yaml 配置文件",
+      "expected_output": "生成完整 YAML；TUN 接管后使用 rule 模式按规则分流。手选和自动组能引用订阅。DNS 包含所要求的上游及引导解析，MRS 类型与源文件相符。注明需要替换的订阅地址和验证边界。",
       "files": []
     },
     {
       "id": 1,
       "name": "troubleshooting-dns",
       "prompt": "我的 Mihomo 配置了 TUN 模式，但很多国内网站打不开，国外网站反而正常。我怀疑是 DNS 配置有问题。这是我的当前配置：\n\ndns:\n  enable: true\n  enhanced-mode: fake-ip\n  fake-ip-range: 198.18.0.1/16\n  nameserver:\n    - 8.8.8.8\n    - 1.1.1.1\n  fallback:\n    - tls://dns.google\n\n什么原因？怎么修复？",
-      "expected_output": "DNS 问题诊断和修复方案",
+      "expected_output": "给出可区分原因的检查：核对系统 DNS 和客户端查询是否进入内核，比较同一失败域名的真实地址、fake-ip 和相关连接的匹配规则。解释 nameserver、fallback-filter 和节点域名解析的区别。选择有依据的最小改动，并给出复测目标。",
       "files": []
     },
     {
       "id": 2,
       "name": "proxy-groups-rules-optimization",
       "prompt": "我现在有一个基本的 Mihomo 配置，只有简单的 select group 和几条 GEOIP/GEOSITE 规则。我想优化配置，实现以下功能：1) 根据地区分流（港/台/日/新/美各一个组） 2) Netflix、Spotify、YouTube、Telegram、GitHub 各自独立分组 3) 国内流量直连 4) 广告拦截 5) 负载均衡组用于下载。我的订阅节点主要来自一个 proxy-provider。帮我设计 proxy-groups 和 rules 段。",
-      "expected_output": "优化后的 proxy-groups 和 rules 配置段",
+      "expected_output": "给出五个地区组、五个独立服务组和一个下载用负载均衡组。所有组引用和规则目标都存在。订阅成员进入对应地区组，明确空组行为、下载流量的识别条件和兜底顺序。",
+      "files": []
+    },
+    {
+      "id": 3,
+      "name": "relay-migration",
+      "prompt": "官方 v1.19.34 提示 relay type was removed。旧组按 Entry、Exit 顺序连两个 SOCKS5 节点，怎么保持原出口？还发现 global-client-fingerprint: chrome。",
+      "expected_output": "出站类型用 socks5。在 Exit 节点放 dialer-proxy: Entry，流量选择 Exit，说明如何确认最终顺序。删除失效的全局指纹项，只有支持且需要客户端 TLS 握手指纹的节点才设置 client-fingerprint。",
+      "files": []
+    },
+    {
+      "id": 4,
+      "name": "mrs-format-mismatch",
+      "prompt": "配置能通过 -t，启动后规则集却报 invalid behavior。我用 behavior: classical 加载上游的 geo/geosite/cn.mrs，另一份 YAML payload 里同时有 DOMAIN-SUFFIX 和 IP-CIDR。怎么修和验证？",
+      "expected_output": "将域名 MRS 声明为 domain；混合 YAML 源使用 classical 和 yaml。用核心按声明类型解码实际 MRS，并通过 /providers/rules 或启动日志核对规则条数，给出目标规则命中对照。",
+      "files": []
+    },
+    {
+      "id": 5,
+      "name": "core-or-smart",
+      "prompt": "我从支持 Smart 的客户端换到 MetaCubeX 官方 v1.19.34，只想优先用第一个可用节点，原订阅和地区筛选都要保留。",
+      "expected_output": "说明 smart 的分支依赖，给出 fallback 配置，保留订阅与筛选，确认组成员实际顺序使主备选择符合需求。",
+      "files": []
+    },
+    {
+      "id": 6,
+      "name": "load-balance-by-user",
+      "prompt": "同一个认证用户访问几个不同域名都要尽量保持同一出口。我在 v1.19.34 配了 round-robin 和 hash-key: in-user，为什么加载失败？",
+      "expected_output": "说明不兼容的选项。改用支持的散列策略，解释认证用户与匿名流量分别用什么键，检查代理入口是否真正认证，以及节点可用性变化的影响。",
+      "files": []
+    },
+    {
+      "id": 7,
+      "name": "tun-dns-version",
+      "prompt": "两个 Linux 客户端分别用 v1.19.32 和 v1.19.34。新客户端想用 tun.dns-mode: hijack；保留旧客户端正常使用的 TUN 配置。怎么判断效果？",
+      "expected_output": "识别 v1.19.33 引入 dns-mode，只在支持的核心使用。区分系统 DNS、dns-hijack 和 Linux auto-redirect 的作用，用系统 DNS 状态、路由及测试查询核对；解析成功不能证明接管。",
       "files": []
     }
   ]

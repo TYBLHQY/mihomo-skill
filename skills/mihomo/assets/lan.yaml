@@ -1,0 +1,26 @@
+# 将地址和网段换成这台主机的 LAN 地址及允许的客户端网段。
+# 将示例口令替换为私有随机值后再启动。应用通过 HTTP 或 SOCKS5 认证。
+mixed-port: 7890
+allow-lan: true
+bind-address: 192.168.1.10
+lan-allowed-ips: [192.168.1.0/24]
+authentication:
+  - "lan-user:REPLACE-BEFORE-USE"
+mode: rule
+
+proxy-providers:
+  subscription:
+    type: http
+    url: "https://subscription.example.invalid/nodes"
+    path: ./providers/subscription.yaml
+    interval: 86400
+
+proxy-groups:
+  - name: Proxy
+    type: select
+    use: [subscription]
+    empty-fallback: REJECT
+
+rules:
+  - IP-CIDR,192.168.1.0/24,DIRECT,no-resolve
+  - MATCH,Proxy

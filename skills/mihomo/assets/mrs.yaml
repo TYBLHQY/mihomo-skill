@@ -1,0 +1,101 @@
+# 只使用 MRS 规则数据。域名和 IP 各有独立的 behavior 和缓存文件。
+mixed-port: 7890
+allow-lan: false
+mode: rule
+profile:
+  store-selected: true
+dns:
+  enable: true
+  enhanced-mode: fake-ip
+  fake-ip-filter: ["rule-set:private-domains", "+.lan", "+.local"]
+  default-nameserver: [223.5.5.5]
+  proxy-server-nameserver: [223.5.5.5]
+  direct-nameserver: [https://dns.alidns.com/dns-query]
+  nameserver: [https://1.1.1.1/dns-query]
+
+proxy-providers:
+  subscription:
+    type: http
+    url: "https://subscription.example.invalid/nodes"
+    path: ./providers/subscription.yaml
+    interval: 86400
+    health-check:
+      enable: true
+      url: https://www.gstatic.com/generate_204
+      interval: 600
+
+proxy-groups:
+  - name: Proxy
+    type: select
+    proxies: [Auto, DIRECT]
+    use: [subscription]
+  - name: Auto
+    type: url-test
+    use: [subscription]
+    empty-fallback: REJECT
+    url: https://www.gstatic.com/generate_204
+    interval: 300
+    tolerance: 50
+  - {name: AI, type: select, proxies: [Proxy, Auto]}
+  - {name: Streaming, type: select, proxies: [Proxy, Auto]}
+  - {name: Games, type: select, proxies: [DIRECT, Proxy]}
+  - {name: Ads, type: select, proxies: [REJECT, DIRECT]}
+
+domain-mrs: &domain {type: http, behavior: domain, format: mrs, interval: 86400}
+ip-mrs: &ip {type: http, behavior: ipcidr, format: mrs, interval: 86400}
+rule-providers:
+  private-domains:
+    <<: *domain
+    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/private.mrs
+  ads:
+    <<: *domain
+    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-ads-all.mrs
+  ai:
+    <<: *domain
+    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-ai-!cn.mrs
+  youtube:
+    <<: *domain
+    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/youtube.mrs
+  netflix:
+    <<: *domain
+    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/netflix.mrs
+  games:
+    <<: *domain
+    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-games.mrs
+  apple:
+    <<: *domain
+    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/apple.mrs
+  microsoft:
+    <<: *domain
+    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/microsoft.mrs
+  telegram:
+    <<: *domain
+    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/telegram.mrs
+  google:
+    <<: *domain
+    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/google.mrs
+  cn-domains:
+    <<: *domain
+    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/cn.mrs
+  private-ips:
+    <<: *ip
+    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/private.mrs
+  cn-ips:
+    <<: *ip
+    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.mrs
+
+rules:
+  - RULE-SET,private-domains,DIRECT
+  - RULE-SET,ads,Ads
+  - RULE-SET,ai,AI
+  - RULE-SET,youtube,Streaming
+  - RULE-SET,netflix,Streaming
+  - RULE-SET,games,Games
+  - RULE-SET,apple,DIRECT
+  - RULE-SET,microsoft,DIRECT
+  - RULE-SET,telegram,Proxy
+  - RULE-SET,google,Proxy
+  - RULE-SET,cn-domains,DIRECT
+  - RULE-SET,private-ips,DIRECT,no-resolve
+  - RULE-SET,cn-ips,DIRECT,no-resolve
+  - MATCH,Proxy

@@ -1,0 +1,71 @@
+# Linux 桌面，通过虚拟网卡接管流量，再按 rules 分流。
+mixed-port: 7890
+allow-lan: false
+mode: rule
+
+tun:
+  enable: true
+  stack: mixed
+  auto-route: true
+  auto-detect-interface: true
+  dns-hijack: [any:53, "tcp://any:53"]
+
+dns:
+  enable: true
+  listen: 127.0.0.1:1053
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  fake-ip-filter: ["+.lan", "+.local", "+.localhost"]
+  default-nameserver: [223.5.5.5]
+  nameserver: [https://dns.alidns.com/dns-query, https://doh.pub/dns-query]
+  proxy-server-nameserver: [223.5.5.5]
+
+proxy-providers:
+  subscription:
+    type: http
+    url: "https://subscription.example.invalid/nodes"
+    path: ./providers/subscription.yaml
+    interval: 86400
+    health-check:
+      enable: true
+      url: https://www.gstatic.com/generate_204
+      interval: 600
+
+proxy-groups:
+  - name: Proxy
+    type: select
+    proxies: [Auto, DIRECT]
+    use: [subscription]
+  - name: Auto
+    type: url-test
+    use: [subscription]
+    url: https://www.gstatic.com/generate_204
+    interval: 300
+    tolerance: 50
+    empty-fallback: REJECT
+
+rule-providers:
+  cn-domains:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/cn.mrs
+    path: ./rules/cn-domains.mrs
+    interval: 86400
+  cn-ips:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    url: https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.mrs
+    path: ./rules/cn-ips.mrs
+    interval: 86400
+
+rules:
+  - DOMAIN-SUFFIX,lan,DIRECT
+  - DOMAIN-SUFFIX,local,DIRECT
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR,172.16.0.0/12,DIRECT,no-resolve
+  - RULE-SET,cn-domains,DIRECT
+  - RULE-SET,cn-ips,DIRECT,no-resolve
+  - MATCH,Proxy

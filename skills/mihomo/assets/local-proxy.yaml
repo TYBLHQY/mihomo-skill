@@ -1,0 +1,21 @@
+# 本机应用指向 127.0.0.1:7890。替换示例订阅地址。
+mixed-port: 7890
+allow-lan: false
+mode: rule
+proxy-providers:
+  subscription:
+    type: http
+    url: "https://subscription.example.invalid/nodes"
+    path: ./providers/subscription.yaml
+    interval: 86400
+
+proxy-groups:
+  - name: Proxy
+    type: select
+    use: [subscription]
+    empty-fallback: REJECT
+
+rules:
+  - DOMAIN-SUFFIX,localhost,DIRECT
+  - IP-CIDR,127.0.0.0/8,DIRECT,no-resolve
+  - MATCH,Proxy
